@@ -31,13 +31,17 @@ jobs:
 
       - name: Install GitVersion
         shell: pwsh
-        run: dotnet tool install --global GitVersion.Tool
+        run: ./install-gitversion.ps1 -ToolPath (Join-Path $env:RUNNER_TEMP 'expressif-language-server-gitversion')
 
       - name: Calculate version
         id: version
         shell: pwsh
         run: |
-          $version = dotnet-gitversion /showvariable SemVer
+          $versionJson = dotnet-gitversion /output json
+          if ($LASTEXITCODE -ne 0) {
+            throw 'Failed to calculate the Expressif.LanguageServer version.'
+          }
+          $version = ($versionJson | ConvertFrom-Json).SemVer
           if (-not $version) { throw 'GitVersion did not return a semantic version.' }
           "semver=$version" >> $env:GITHUB_OUTPUT
           "VERSION=$version" >> $env:GITHUB_ENV

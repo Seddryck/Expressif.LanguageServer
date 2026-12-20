@@ -35,10 +35,10 @@ Expressif.LanguageServer exposes editor-independent language features through th
 
 | Feature | Status | Description |
 | --- | --- | --- |
-| Diagnostics | ✅ | Reports syntax errors, invalid function calls, lifecycle/deprecation warnings and supported migration warnings. |
-| Function completion | ✅ | Completes Expressif functions and aliases using the shared function catalog. |
-| Hover | ✅ | Shows function information and contextual information for fields and input bindings. |
-| Signature help | ✅ | Shows function signatures and the active parameter while editing calls. |
+| Diagnostics | ✅ | Reports syntax errors, invalid calls and tuple bindings, lifecycle/deprecation warnings and supported migration warnings. |
+| Function completion | ✅ | Completes Expressif functions, aliases and eligible tuple-binding shorthands using the shared function catalog. |
+| Hover | ✅ | Shows function information, tuple-binding direction and contextual information for fields and input bindings. |
+| Signature help | ✅ | Shows function signatures, tuple-binding argument mapping and the active parameter while editing calls. |
 | Semantic highlighting | ✅ | Provides semantic tokens for Expressif language constructs. |
 | Document highlights | ✅ | Highlights relationships between field references or positional tuple references and their supplying expressions or tuple elements. |
 | Document formatting | ✅ | Formats complete documents or safe, complete syntax within a selection using the server's canonical formatting rules. |
@@ -61,33 +61,40 @@ The recommended way to use Expressif.LanguageServer today is through the **Expre
 
 Download the `.vsix` package from the [latest GitHub release](https://github.com/Seddryck/Expressif.LanguageServer/releases/latest), then install it from **Extensions → … → Install from VSIX…**.
 
+Choose the VSIX matching your platform:
+
+| Platform | VSIX target |
+| --- | --- |
+| Windows x64 | `win32-x64` |
+| Linux x64 | `linux-x64` |
+| macOS Apple Silicon | `darwin-arm64` |
+
 It can also be installed from the command line:
 
 ```powershell
-code --install-extension .\Expressif-LanguageSupport-<version>-win-x64.vsix
+code --install-extension ./Expressif-LanguageSupport-<version>-<target>.vsix
 ```
 
 The packaged extension contains a self-contained language server. A separate .NET installation or language-server installation is therefore not required.
-
-> GitHub releases currently provide Windows x64 packages.
 
 ### Standalone language server
 
 A standalone self-contained server is also available from the [GitHub releases](https://github.com/Seddryck/Expressif.LanguageServer/releases).
 
-Download and extract:
+Download the archive matching your platform:
 
 ```text
 Expressif-LanguageServer-<version>-net10.0-win-x64.zip
+Expressif-LanguageServer-<version>-net10.0-linux-x64.tar.gz
+Expressif-LanguageServer-<version>-net10.0-osx-arm64.tar.gz
 ```
 
-Then configure an LSP-compatible editor or client to launch:
+Then configure an LSP-compatible editor or client to launch `Expressif-LanguageServer.exe`
+on Windows or `Expressif-LanguageServer` on Linux and macOS. The process communicates using
+the Language Server Protocol over standard input and output; it is not an interactive command-line
+application.
 
-```text
-Expressif-LanguageServer.exe
-```
-
-The process communicates using the Language Server Protocol over standard input and output; it is not an interactive command-line application.
+The Linux package targets glibc-based x64 distributions. The macOS package targets Apple Silicon.
 
 ## Using Visual Studio Code
 
@@ -160,8 +167,6 @@ The language-server extension currently owns the `expressif` language registrati
 Completion is currently based on the function catalog rather than inferred input types. Type-aware ranking is tracked by [#58](https://github.com/Seddryck/Expressif.LanguageServer/issues/58).
 
 Whole-document and selection formatting are available, while formatting as you type is tracked separately by [#67](https://github.com/Seddryck/Expressif.LanguageServer/issues/67).
-
-Additional semantic validation and editor assistance for tuple-binding shorthands is tracked by [#102](https://github.com/Seddryck/Expressif.LanguageServer/issues/102).
 
 ## Development
 

@@ -4,7 +4,7 @@
     <Nullable>enable</Nullable>
   </PropertyGroup>
   <ItemGroup>
-    <PackageReference Include="Expressif" Version="2.93.1" GeneratePathProperty="true" />
+    <PackageReference Include="Expressif" Version="2.93.3" GeneratePathProperty="true" />
     <PackageReference Include="Expressif.Serialization" Version="2.93.1" />
     <PackageReference Include="Expressif.Syntax" Version="1.0.0-beta.28" />
   </ItemGroup>

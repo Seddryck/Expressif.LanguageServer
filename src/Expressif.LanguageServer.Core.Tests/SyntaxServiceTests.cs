@@ -1,4 +1,5 @@
 using Expressif.LanguageServer.Core.Syntax;
+using Expressif.Syntax;
 using NUnit.Framework;
 
 namespace Expressif.LanguageServer.Core.Tests;
@@ -51,7 +52,7 @@ public sealed class SyntaxServiceTests
     }
 
     [Test]
-    public void Parse_NullPropagatingPipeline_ReturnsSyntaxTreeWithOriginalOffsets()
+    public void Parse_GroupingMapPipeline_ReturnsAuthoredSyntaxTreeAndOffsets()
     {
         const string text = "@items\n|#> sort";
 
@@ -61,7 +62,37 @@ public sealed class SyntaxServiceTests
         {
             Assert.That(result.IsValid, Is.True);
             Assert.That(result.SyntaxTree!.Span.Length, Is.EqualTo(text.Length));
+            Assert.That(result.SyntaxDocument!.Text, Is.EqualTo(text));
+            Assert.That(((ClosedExpressionSyntax)result.SyntaxTree).Pipeline.Single(),
+                Is.TypeOf<GroupingMapShorthandSyntax>());
             Assert.That(result.Errors, Is.Empty);
+        });
+    }
+
+    [TestCase("")]
+    [TestCase("// |#> comment only")]
+    [TestCase("%define normalize = trim;")]
+    public void Parse_DocumentWithoutEntry_DoesNotRequireAnExpression(string text)
+    {
+        var result = service.Parse(text);
+        Assert.Multiple(() =>
+        {
+            Assert.That(result.IsValid, Is.True);
+            Assert.That(result.SyntaxTree, Is.Null);
+            Assert.That(result.SyntaxDocument!.Text, Is.EqualTo(text));
+        });
+    }
+
+    [Test]
+    public void Parse_MalformedGroupingMap_PreservesAuthoredErrorsAndText()
+    {
+        const string text = "suffix(\"|#>\") |#>";
+        var result = service.Parse(text);
+        Assert.Multiple(() =>
+        {
+            Assert.That(result.IsValid, Is.False);
+            Assert.That(result.SyntaxDocument, Is.Null);
+            Assert.That(result.Errors, Is.Not.Empty);
         });
     }
 

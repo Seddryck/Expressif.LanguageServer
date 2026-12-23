@@ -129,23 +129,7 @@ public sealed class DocumentFormatter : IDocumentFormatter
     }
 
     private static SourceFileSyntax? GetSyntaxDocument(DocumentSnapshot document)
-    {
-        if (document.SyntaxDocument is not null && document.SyntaxErrors.Count == 0)
-            return document.SyntaxDocument;
-
-        if (!document.Text.Contains("|#>", StringComparison.Ordinal))
-            return null;
-
-        var normalized = document.Text.Replace("|#>", "|  ", StringComparison.Ordinal);
-        try
-        {
-            return ExpressifSyntax.ParseDocument(normalized);
-        }
-        catch (ExpressifSyntaxException)
-        {
-            return null;
-        }
-    }
+        => document.SyntaxErrors.Count == 0 ? document.SyntaxDocument : null;
 
     private static IEnumerable<FormatToken> Tokenize(string source, Layout layout)
     {
@@ -281,8 +265,7 @@ public sealed class DocumentFormatter : IDocumentFormatter
             {
                 var stages = GetStages(root);
                 var operators = DescendantsAndSelf(root)
-                    .OfType<MapShorthandSyntax>()
-                    .Where(shorthand => shorthand.Text.StartsWith("|>", StringComparison.Ordinal))
+                    .Where(node => node is MapShorthandSyntax or GroupingMapShorthandSyntax)
                     .Select(shorthand => shorthand.Span.Start)
                     .ToList();
                 var multiline = operators.Any(position => HasLineBreakImmediatelyBefore(sourceFile.Text, position));

@@ -46,8 +46,25 @@ jobs:
           "semver=$version" >> $env:GITHUB_OUTPUT
           "VERSION=$version" >> $env:GITHUB_ENV
 
+          # The Syntax 1.0 beta line only distributes Windows and Linux
+          # native assets. Restore macOS validation when upgrading to stable.
+          [xml]$coreProject = Get-Content src/Expressif.LanguageServer.Core/Expressif.LanguageServer.Core.csproj
+          $syntaxVersion = $coreProject.Project.ItemGroup.PackageReference |
+            Where-Object Include -eq 'Expressif.Syntax' |
+            Select-Object -ExpandProperty Version
+          if (-not $syntaxVersion) { throw 'Expressif.Syntax package version not found.' }
+          $includeMacOS = $syntaxVersion -notmatch '^1\.0\.0-beta\.\d+$'
+          $platforms = @(
+            @{ runner = 'windows-latest'; rid = 'win-x64'; vscode_target = 'win32-x64'; archive_suffix = 'zip' }
+            @{ runner = 'ubuntu-latest'; rid = 'linux-x64'; vscode_target = 'linux-x64'; archive_suffix = 'tar.gz' }
+          )
+          if ($includeMacOS) {
+            $platforms += @{ runner = 'macos-latest'; rid = 'osx-arm64'; vscode_target = 'darwin-arm64'; archive_suffix = 'tar.gz' }
+          }
+          "platforms=$($platforms | ConvertTo-Json -Compress)" >> $env:GITHUB_OUTPUT
+
           $releaseEligible = $false
-          if ('${{ github.event_name }}' -eq 'push' -and '${{ github.ref }}' -eq 'refs/heads/main') {
+          if ($includeMacOS -and '${{ github.event_name }}' -eq 'push' -and '${{ github.ref }}' -eq 'refs/heads/main') {
             $existingTag = git tag --list "v$version"
             $releaseEligible = -not $existingTag
           }
@@ -55,6 +72,7 @@ jobs:
 
     outputs:
       version: ${{ steps.version.outputs.semver }}
+      platforms: ${{ steps.version.outputs.platforms }}
       release-eligible: ${{ steps.version.outputs.release-eligible }}
 
   build-test-publish:
@@ -64,19 +82,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        include:
-          - runner: windows-latest
-            rid: win-x64
-            vscode_target: win32-x64
-            archive_suffix: zip
-          - runner: ubuntu-latest
-            rid: linux-x64
-            vscode_target: linux-x64
-            archive_suffix: tar.gz
-          - runner: macos-latest
-            rid: osx-arm64
-            vscode_target: darwin-arm64
-            archive_suffix: tar.gz
+        include: ${{ fromJSON(needs.prepare.outputs.platforms) }}
     env:
       VERSION: ${{ needs.prepare.outputs.version }}
 
@@ -123,6 +129,9 @@ jobs:
       - name: Install VS Code extension dependencies
         run: npm ci --prefix vscode-extension
 
+      - name: Test bundled TextMate grammar
+        run: npm run test:grammar --prefix vscode-extension
+
       - name: Package VS Code extension
         shell: pwsh
         run: |
@@ -135,7 +144,10 @@ jobs:
 
           Push-Location vscode-extension
           try {
-            npx vsce package --target '${{ matrix.vscode_target }}' --out "../artifacts/Expressif-LanguageSupport-$env:VERSION-${{ matrix.vscode_target }}.vsix"
+            $vsix = "../artifacts/Expressif-LanguageSupport-$env:VERSION-${{ matrix.vscode_target }}.vsix"
+            npx vsce package --target '${{ matrix.vscode_target }}' --out $vsix
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+            npm run validate:vsix -- $vsix
             if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           }
           finally {

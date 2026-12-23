@@ -67,6 +67,9 @@ public sealed class SemanticTokenService : ISemanticTokenService
                 case MapShorthandSyntax shorthand when shorthand.Text.StartsWith("|>", StringComparison.Ordinal):
                     Add(tokens, shorthand.Span.Start, 2, SemanticTokenKind.Operator, text.Length);
                     break;
+                case GroupingMapShorthandSyntax shorthand:
+                    Add(tokens, shorthand.Span.Start, 3, SemanticTokenKind.Operator, text.Length);
+                    break;
                 case InputBindingExpressionSyntax binding:
                     AddInputBindingOperator(tokens, binding, text);
                     break;

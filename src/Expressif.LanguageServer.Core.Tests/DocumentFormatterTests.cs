@@ -44,6 +44,19 @@ public sealed class DocumentFormatterTests
         Assert.That(formatted, Is.EqualTo($"10\n{pipelineOperator} add(5)\n{pipelineOperator} multiply(2)"));
     }
 
+    [TestCase("@groups|#>reverse|cardinality", "@groups |#> reverse | cardinality")]
+    [TestCase("map(@groups|#>reverse)", "map(@groups |#> reverse)")]
+    [TestCase("suffix(\"|#>\")/* |#> */|#>reverse", "suffix(\"|#>\") /* |#> */ |#> reverse")]
+    public void Format_GroupingMap_PreservesOperatorsAndProtectedText(string source, string expected)
+    {
+        var formatted = Format(source);
+        Assert.Multiple(() =>
+        {
+            Assert.That(formatted, Is.EqualTo(expected));
+            Assert.That(Format(formatted), Is.EqualTo(formatted));
+        });
+    }
+
     [Test]
     public void Format_MultilineFunctionCall_IndentsArguments()
     {

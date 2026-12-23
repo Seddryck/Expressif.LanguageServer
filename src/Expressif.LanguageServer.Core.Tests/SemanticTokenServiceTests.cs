@@ -85,6 +85,27 @@ public sealed class SemanticTokenServiceTests
     }
 
     [Test]
+    public void GetTokens_GroupingMap_ClassifiesOnlyAuthoredOperatorSpans()
+    {
+        const string text = "@groups |#> reverse |#> suffix(\"|#>\") /* |#> */";
+        var tokens = GetTokens(text);
+        Assert.Multiple(() =>
+        {
+            Assert.That(tokens.Where(token => token.Kind == SemanticTokenKind.Operator),
+                Is.EqualTo(new[]
+                {
+                    new SemanticTokenSpan(text.IndexOf("|#>", StringComparison.Ordinal), 3, SemanticTokenKind.Operator),
+                    new SemanticTokenSpan(text.IndexOf("|#>", text.IndexOf("|#>", StringComparison.Ordinal) + 3,
+                        StringComparison.Ordinal), 3, SemanticTokenKind.Operator)
+                }));
+            Assert.That(tokens.Where(token => token.Kind == SemanticTokenKind.String)
+                .Select(token => text.Substring(token.Start, token.Length)), Is.EqualTo(new[] { "\"|#>\"" }));
+            Assert.That(tokens.Where(token => token.Kind == SemanticTokenKind.Comment)
+                .Select(token => text.Substring(token.Start, token.Length)), Is.EqualTo(new[] { "/* |#> */" }));
+        });
+    }
+
+    [Test]
     public void GetTokens_LineAndBlockComments_ClassifiesExactRanges()
     {
         const string text = "// explain the source\n@customer /* before projection */ | .name";

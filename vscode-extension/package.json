@@ -33,6 +33,7 @@
     "dist/**",
     "server/**",
     "language-configuration.json",
+    "syntaxes/expressif.tmLanguage.json",
     "images/expressif-icon-128.png",
     "README.md",
     "CHANGELOG.md",
@@ -121,6 +122,18 @@
         "configuration": "./language-configuration.json"
       }
     ],
+    "grammars": [
+      {
+        "language": "expressif",
+        "scopeName": "source.expressif",
+        "path": "./syntaxes/expressif.tmLanguage.json"
+      }
+    ],
+    "configurationDefaults": {
+      "[expressif]": {
+        "editor.semanticHighlighting.enabled": true
+      }
+    },
     "configuration": {
       "title": "Expressif Language Server",
       "properties": {
@@ -163,10 +176,13 @@
     }
   },
   "scripts": {
-    "compile": "tsc -p ./ --noEmit && esbuild ./src/extension.ts --bundle --external:vscode --platform=node --format=cjs --outfile=./dist/extension.js --sourcemap",
+    "compile": "npm run validate:grammar && tsc -p ./ --noEmit && esbuild ./src/extension.ts --bundle --external:vscode --platform=node --format=cjs --outfile=./dist/extension.js --sourcemap",
     "watch": "tsc -watch -p ./",
     "check": "tsc -p ./ --noEmit",
-    "package": "npm run compile && node ./scripts/publish-server.mjs && vsce package --out ./artifacts/expressif-language-support.vsix"
+    "package": "npm run compile && node ./scripts/publish-server.mjs && vsce package --out ./artifacts/expressif-language-support.vsix && npm run validate:vsix -- ./artifacts/expressif-language-support.vsix",
+    "validate:grammar": "node ./scripts/validate-grammar.mjs",
+    "validate:vsix": "node ./scripts/validate-grammar.mjs --vsix",
+    "test:grammar": "node --test ./scripts/validate-grammar.test.mjs"
   },
   "dependencies": {
     "vscode-languageclient": "^10.1.1"
@@ -176,6 +192,7 @@
     "@types/vscode": "^1.137.0",
     "@vscode/vsce": "^4.1.1",
     "esbuild": "^0.28.2",
-    "typescript": "^7.0.2"
+    "typescript": "^7.0.2",
+    "yauzl": "3.4.0"
   }
 }

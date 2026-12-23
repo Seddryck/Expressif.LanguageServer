@@ -8,3 +8,6 @@
 # Set default behavior to automatically normalize line endings.
 ###############################################################################
 * text=auto
+
+# Preserve the published TextMate artifact byte-for-byte, including line endings.
+vscode-extension/syntaxes/expressif.tmLanguage.json -text whitespace=cr-at-eol,blank-at-eol,blank-at-eof,space-before-tab

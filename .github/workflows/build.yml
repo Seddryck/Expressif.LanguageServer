@@ -129,6 +129,9 @@ jobs:
       - name: Install VS Code extension dependencies
         run: npm ci --prefix vscode-extension
 
+      - name: Test bundled TextMate grammar
+        run: npm run test:grammar --prefix vscode-extension
+
       - name: Package VS Code extension
         shell: pwsh
         run: |
@@ -141,7 +144,10 @@ jobs:
 
           Push-Location vscode-extension
           try {
-            npx vsce package --target '${{ matrix.vscode_target }}' --out "../artifacts/Expressif-LanguageSupport-$env:VERSION-${{ matrix.vscode_target }}.vsix"
+            $vsix = "../artifacts/Expressif-LanguageSupport-$env:VERSION-${{ matrix.vscode_target }}.vsix"
+            npx vsce package --target '${{ matrix.vscode_target }}' --out $vsix
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+            npm run validate:vsix -- $vsix
             if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           }
           finally {

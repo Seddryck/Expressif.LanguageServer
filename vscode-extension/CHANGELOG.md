@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Bundle the canonical Expressif TextMate grammar for immediate lexical highlighting while retaining language-server semantic highlighting.
+
 - Add **Format Document** to the Explorer context menu for `.expressif` and `.expr` files.
 - Add **Expressif File** to VS Code's **New File...** picker.
 - Open evaluation results as reusable read-only editor documents beside the Expressif script.

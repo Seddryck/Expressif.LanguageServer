@@ -1,6 +1,5 @@
-using Expressif.Accumulators.Introspection;
-using Expressif.Functions.Introspection;
-using Expressif.Predicates.Introspection;
+using Expressif.Introspection;
+using Expressif.Library.Composition;
 
 namespace Expressif.LanguageServer.Core.Functions;
 
@@ -10,29 +9,11 @@ public sealed class ExpressifFunctionCatalog : IFunctionCatalog
 
     private static IReadOnlyList<FunctionMetadata> CreateFunctions()
     {
-        var descriptions = new FunctionIntrospector()
-            .Describe()
+        var functions = ExpressifIntrospection.Functions.Describe()
             .Where(function => function.IsPublic)
-            .ToArray();
+            .SelectMany(CreateFunctionMetadata);
 
-        var functions = descriptions
-            .Select(function => new FunctionMetadata(
-                function.Name,
-                function.Aliases.Order(StringComparer.OrdinalIgnoreCase).ToArray(),
-                function.Parameters.Select(parameter => CreateParameterMetadata(
-                    function.ImplementationType,
-                    parameter)).ToArray(),
-                function.Summary,
-                function.Scope,
-                function.Deprecated,
-                function.Replacement,
-                function.Sunset,
-                HasSafeDirectReplacement(function),
-                function.ImplementationType,
-                function.Signatures.Select(CreateTupleBindingSignatureMetadata).ToArray()))
-            .ToArray();
-
-        var predicates = new PredicateIntrospector()
+        var predicates = ExpressifIntrospection.Predicates
             .Describe()
             .Where(predicate => predicate.IsPublic)
             .Select(predicate => new FunctionMetadata(
@@ -49,73 +30,48 @@ public sealed class ExpressifFunctionCatalog : IFunctionCatalog
                     .ToArray()))
             .ToArray();
 
-        var aggregations = new AccumulatorIntrospector()
-            .Describe()
-            .Where(aggregation => aggregation.IsPublic)
-            .SelectMany(CreateAggregationMetadata)
-            .ToArray();
-
         return functions
             .Concat(predicates)
-            .Concat(aggregations)
             .OrderBy(function => function.Name, StringComparer.OrdinalIgnoreCase)
             .ToArray();
+    }
 
-        bool HasSafeDirectReplacement(FunctionInfo function)
-        {
-            if (!function.Deprecated || string.IsNullOrWhiteSpace(function.Replacement))
-                return false;
+    private static IEnumerable<FunctionMetadata> CreateFunctionMetadata(FunctionInfo function)
+    {
+        var aliases = function.Aliases
+            .Except(function.DeprecatedAliases.Select(alias => alias.Name), StringComparer.OrdinalIgnoreCase)
+            .Order(StringComparer.OrdinalIgnoreCase)
+            .ToArray();
+        var metadata = new FunctionMetadata(
+            function.Name,
+            aliases,
+            function.Parameters.Select(parameter => CreateParameterMetadata(
+                function.ImplementationType,
+                parameter)).ToArray(),
+            function.Summary,
+            function.Scope,
+            function.Deprecated,
+            function.Replacement,
+            function.Sunset,
+            function.ReplacementIsEquivalent,
+            function.ImplementationType,
+            function.Signatures.Select(CreateTupleBindingSignatureMetadata).ToArray());
+        yield return metadata;
 
-            var replacement = descriptions.FirstOrDefault(candidate =>
-                candidate.Name.Equals(function.Replacement, StringComparison.OrdinalIgnoreCase) ||
-                candidate.Aliases.Contains(function.Replacement, StringComparer.OrdinalIgnoreCase));
-            return replacement?.ImplementationType == function.ImplementationType;
-        }
-
-        static IEnumerable<FunctionMetadata> CreateAggregationMetadata(AccumulatorInfo aggregation)
-        {
-            var parameters = aggregation.Parameters.Select(parameter => CreateParameterMetadata(
-                aggregation.ImplementationType,
-                parameter)).ToArray();
-            var deprecatedAliases = aggregation.DeprecatedAliases
-                .Select(alias => alias.Name)
-                .ToHashSet(StringComparer.OrdinalIgnoreCase);
-
-            yield return new FunctionMetadata(
-                aggregation.Name,
-                aggregation.Aliases
-                    .Where(alias => !deprecatedAliases.Contains(alias))
-                    .Order(StringComparer.OrdinalIgnoreCase)
-                    .ToArray(),
-                parameters,
-                aggregation.Summary,
-                aggregation.Scope,
-                ImplementationType: aggregation.ImplementationType,
-                TupleBindingSignatures: Expressif.Functions.TupleBindingCapabilities
-                    .Describe(aggregation.ImplementationType)
-                    .Select(CreateTupleBindingSignatureMetadata)
-                    .ToArray());
-
-            foreach (var alias in aggregation.DeprecatedAliases)
-                yield return new FunctionMetadata(
-                    alias.Name,
-                    [],
-                    parameters,
-                    aggregation.Summary,
-                    aggregation.Scope,
-                    Deprecated: true,
-                    Replacement: alias.Replacement,
-                    SafeDirectReplacement: true,
-                    ImplementationType: aggregation.ImplementationType,
-                    TupleBindingSignatures: Expressif.Functions.TupleBindingCapabilities
-                        .Describe(aggregation.ImplementationType)
-                        .Select(CreateTupleBindingSignatureMetadata)
-                        .ToArray());
-        }
+        foreach (var alias in function.DeprecatedAliases)
+            yield return metadata with
+            {
+                Name = alias.Name,
+                Aliases = [],
+                Deprecated = true,
+                Replacement = alias.Replacement,
+                Sunset = alias.Sunset,
+                SafeDirectReplacement = alias.ReplacementIsEquivalent
+            };
     }
 
     private static TupleBindingSignatureMetadata CreateTupleBindingSignatureMetadata(
-        Expressif.Functions.TupleBindingSignature signature) => new(
+        TupleBindingInfo signature) => new(
             signature.SupportsTupleBinding,
             signature.Variadic,
             signature.MinimumArguments,

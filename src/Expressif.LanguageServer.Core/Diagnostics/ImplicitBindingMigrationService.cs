@@ -1,7 +1,7 @@
 using Expressif.Bindings;
+using Expressif.Hosting;
 using Expressif.Semantics;
 using Expressif.Syntax;
-using Expressif.Types;
 
 namespace Expressif.LanguageServer.Core.Diagnostics;
 
@@ -12,6 +12,8 @@ public sealed class ImplicitBindingMigrationService : IImplicitBindingMigrationS
     public IReadOnlyList<ImplicitBindingMigration> GetMigrations(RootExpressionSyntax syntaxTree)
     {
         ArgumentNullException.ThrowIfNull(syntaxTree);
+        if (HasUnknownType(syntaxTree))
+            return [];
 
         try
         {
@@ -27,11 +29,15 @@ public sealed class ImplicitBindingMigrationService : IImplicitBindingMigrationS
                     CreateReplacements(use)))
                 .ToArray();
         }
-        catch (Exception exception) when (exception is BindingException or UnknownExpressifTypeException)
+        catch (BindingException)
         {
             return [];
         }
     }
+
+    private static bool HasUnknownType(SyntaxNode node)
+        => node is TypeLiteralSyntax type && !ExpressifEnvironment.Default.Types.TryResolve(type.Name, out _) ||
+           node.Children.Any(HasUnknownType);
 
     private static IReadOnlyList<ImplicitBindingReplacement> CreateReplacements(LegacyTupleBindingUse use)
     {

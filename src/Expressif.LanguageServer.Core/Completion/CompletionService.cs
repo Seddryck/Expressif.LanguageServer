@@ -1,6 +1,6 @@
+using Expressif.Hosting;
 using Expressif.LanguageServer.Core.Functions;
 using Expressif.Syntax;
-using Expressif.Types;
 
 namespace Expressif.LanguageServer.Core.Completion;
 
@@ -127,7 +127,7 @@ public sealed class CompletionService(IFunctionCatalog functions) : ICompletionS
         }
 
         var prefix = text[prefixStart..cursorOffset];
-        completions = TypeRegistry.All
+        completions = ExpressifEnvironment.Default.Types.All
             .Where(type => type.Name.StartsWith(prefix, StringComparison.OrdinalIgnoreCase))
             .OrderBy(type => type.Name, StringComparer.OrdinalIgnoreCase)
             .Select(type => new CompletionSuggestion(

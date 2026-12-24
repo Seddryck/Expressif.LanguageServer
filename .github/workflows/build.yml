@@ -39,7 +39,8 @@ jobs:
         run: |
           $versionJson = dotnet-gitversion /output json
           if ($LASTEXITCODE -ne 0) {
-            throw "Failed to calculate the Expressif.LanguageServer version. $versionJson"
+            $versionJson | Write-Host
+            throw 'Failed to calculate the Expressif.LanguageServer version.'
           }
           $version = ($versionJson | ConvertFrom-Json).SemVer
           if (-not $version) { throw 'GitVersion did not return a semantic version.' }

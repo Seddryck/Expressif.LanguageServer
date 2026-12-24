@@ -40,7 +40,7 @@ public sealed class SyntaxDiagnosticMapperTests
         Assert.Multiple(() =>
         {
             Assert.That(diagnostic.Range, Is.EqualTo(new Range(0, 4, 0, 5)));
-            Assert.That(diagnostic.Message, Is.EqualTo("Unexpected syntax '1'."));
+            Assert.That(diagnostic.Message.String, Is.EqualTo("Unexpected syntax '1'."));
             Assert.That(diagnostic.Source, Is.EqualTo("expressif"));
         });
     }
@@ -55,7 +55,7 @@ public sealed class SyntaxDiagnosticMapperTests
         Assert.Multiple(() =>
         {
             Assert.That(diagnostic.Range, Is.EqualTo(new Range(1, 3, 1, 4)));
-            Assert.That(diagnostic.Message, Is.EqualTo("Missing )."));
+            Assert.That(diagnostic.Message.String, Is.EqualTo("Missing )."));
         });
     }
 

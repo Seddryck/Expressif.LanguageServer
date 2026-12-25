@@ -54,7 +54,7 @@ jobs:
           $platforms = @(
             @{ runner = 'windows-latest'; rid = 'win-x64'; vscode_target = 'win32-x64'; archive_suffix = 'zip' }
             @{ runner = 'ubuntu-latest'; rid = 'linux-x64'; vscode_target = 'linux-x64'; archive_suffix = 'tar.gz' }
-            @{ runner = 'macos-latest'; rid = 'osx-arm64'; vscode_target = 'darwin-arm64'; archive_suffix = 'tar.gz' }
+            @{ runner = 'macos-15'; rid = 'osx-arm64'; vscode_target = 'darwin-arm64'; archive_suffix = 'tar.gz' }
           )
           "platforms=$($platforms | ConvertTo-Json -Compress)" >> $env:GITHUB_OUTPUT
 

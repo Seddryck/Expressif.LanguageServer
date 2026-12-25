@@ -1,6 +1,6 @@
+using Expressif.Discovery;
 using Expressif.LanguageServer.Core.Functions;
 using Expressif.LanguageServer.Core.Syntax;
-using Expressif.Functions;
 using Expressif.Semantics;
 using Expressif.Syntax;
 
@@ -9,7 +9,7 @@ namespace Expressif.LanguageServer.Core.Diagnostics;
 public sealed class FunctionCallDiagnosticService(IFunctionCatalog functions)
     : IFunctionCallDiagnosticService
 {
-    private readonly TupleBindingAnalyzer tupleBindings = new(new CatalogTypeMapper(functions));
+    private readonly TupleBindingAnalyzer tupleBindings = new(CreateRegistry(functions));
 
     public IReadOnlyList<FunctionCallDiagnostic> GetDiagnostics(RootExpressionSyntax syntaxTree)
     {
@@ -113,18 +113,10 @@ public sealed class FunctionCallDiagnosticService(IFunctionCatalog functions)
             yield return descendant;
     }
 
-    private sealed class CatalogTypeMapper(IFunctionCatalog catalog) : BaseTypeMapper
-    {
-        protected override IDictionary<string, Type> Initialize()
-        {
-            var mapping = new Dictionary<string, Type>(StringComparer.OrdinalIgnoreCase);
-            foreach (var function in catalog.Functions.Where(function => function.ImplementationType is not null))
-            {
-                foreach (var name in function.Aliases.Prepend(function.Name))
-                    mapping.TryAdd(name, function.ImplementationType!);
-            }
-
-            return mapping;
-        }
-    }
+    private static ImplementationRegistry CreateRegistry(IFunctionCatalog catalog)
+        => new(catalog.Functions
+            .Where(function => function.ImplementationType is not null)
+            .SelectMany(function => function.Aliases.Prepend(function.Name)
+                .Select(name => new ImplementationRegistration(name, function.ImplementationType!)))
+            .DistinctBy(registration => registration.Identity));
 }

@@ -21,8 +21,12 @@ jobs:
       - name: Check out repository
         uses: actions/checkout@v6
         with:
-          fetch-depth: 0
+          fetch-depth: 1
           persist-credentials: false
+
+      # GitVersion mainline fails when it treats old topic branches as merge sources.
+      - name: Fetch main history and tags for version calculation
+        run: git fetch --unshallow --tags origin +refs/heads/main:refs/remotes/origin/main
 
       - name: Set up .NET 10
         uses: actions/setup-dotnet@v5
@@ -39,6 +43,7 @@ jobs:
         run: |
           $versionJson = dotnet-gitversion /output json
           if ($LASTEXITCODE -ne 0) {
+            $versionJson | Write-Host
             throw 'Failed to calculate the Expressif.LanguageServer version.'
           }
           $version = ($versionJson | ConvertFrom-Json).SemVer
@@ -46,25 +51,15 @@ jobs:
           "semver=$version" >> $env:GITHUB_OUTPUT
           "VERSION=$version" >> $env:GITHUB_ENV
 
-          # The Syntax 1.0 beta line only distributes Windows and Linux
-          # native assets. Restore macOS validation when upgrading to stable.
-          [xml]$coreProject = Get-Content src/Expressif.LanguageServer.Core/Expressif.LanguageServer.Core.csproj
-          $syntaxVersion = $coreProject.Project.ItemGroup.PackageReference |
-            Where-Object Include -eq 'Expressif.Syntax' |
-            Select-Object -ExpandProperty Version
-          if (-not $syntaxVersion) { throw 'Expressif.Syntax package version not found.' }
-          $includeMacOS = $syntaxVersion -notmatch '^1\.0\.0-beta\.\d+$'
           $platforms = @(
             @{ runner = 'windows-latest'; rid = 'win-x64'; vscode_target = 'win32-x64'; archive_suffix = 'zip' }
             @{ runner = 'ubuntu-latest'; rid = 'linux-x64'; vscode_target = 'linux-x64'; archive_suffix = 'tar.gz' }
+            @{ runner = 'macos-15'; rid = 'osx-arm64'; vscode_target = 'darwin-arm64'; archive_suffix = 'tar.gz' }
           )
-          if ($includeMacOS) {
-            $platforms += @{ runner = 'macos-latest'; rid = 'osx-arm64'; vscode_target = 'darwin-arm64'; archive_suffix = 'tar.gz' }
-          }
           "platforms=$($platforms | ConvertTo-Json -Compress)" >> $env:GITHUB_OUTPUT
 
           $releaseEligible = $false
-          if ($includeMacOS -and '${{ github.event_name }}' -eq 'push' -and '${{ github.ref }}' -eq 'refs/heads/main') {
+          if ('${{ github.event_name }}' -eq 'push' -and '${{ github.ref }}' -eq 'refs/heads/main') {
             $existingTag = git tag --list "v$version"
             $releaseEligible = -not $existingTag
           }

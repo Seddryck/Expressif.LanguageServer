@@ -1,6 +1,6 @@
-using Expressif.Functions;
-using Expressif.Functions.Array;
 using Expressif.LanguageServer.Core.Documents;
+using Expressif.Library.Array;
+using Expressif.Library.Composition;
 using Expressif.Semantics;
 using Expressif.Syntax;
 
@@ -128,12 +128,14 @@ public sealed class ReferenceScopeService : IReferenceScopeService
         return false;
     }
 
+    private static readonly HashSet<string> ElementScopeFunctions = ExpressifIntrospection.Functions.Describe()
+        .Where(function => function.ImplementationType == typeof(Map) || function.ImplementationType == typeof(Filter) ||
+                           function.ImplementationType == typeof(MapOver) || function.ImplementationType == typeof(MapWith))
+        .SelectMany(function => function.Aliases.Prepend(function.Name))
+        .ToHashSet(StringComparer.OrdinalIgnoreCase);
+
     private static bool IntroducesElementScope(string functionName)
-    {
-        var functions = new FunctionTypeMapper();
-        return functions.TryExecute(functionName, out var type) &&
-               (type == typeof(Map) || type == typeof(Filter) || type == typeof(MapOver) || type == typeof(MapWith));
-    }
+        => ElementScopeFunctions.Contains(functionName);
 
     private static ReferenceScope? GetInputBindingScope(
         IReadOnlyList<SyntaxNode> nodes,

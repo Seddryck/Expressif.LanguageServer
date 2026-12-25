@@ -275,17 +275,10 @@ public sealed class FunctionCallDiagnosticServiceTests
     [Test]
     public void GetDiagnostics_CustomEligibleCallable_UsesCatalogImplementationMetadata()
     {
-        var signatures = TupleBindingCapabilities.Describe(typeof(CustomTupleCallable))
-            .Select(signature => new TupleBindingSignatureMetadata(
-                signature.SupportsTupleBinding,
-                signature.Variadic,
-                signature.MinimumArguments,
-                signature.MaximumArguments))
-            .ToArray();
         var service = CreateService(new FunctionMetadata(
             "custom", [], [new("value", false, "Value.")], "Custom.", "Test",
             ImplementationType: typeof(CustomTupleCallable),
-            TupleBindingSignatures: signatures));
+            TupleBindingSignatures: [new(true, false, 1, 1)]));
 
         Assert.That(service.GetDiagnostics(Parse("T(1, 2) | custom~")), Is.Empty);
     }

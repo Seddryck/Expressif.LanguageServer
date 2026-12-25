@@ -1,5 +1,6 @@
-using Expressif.Values;
+using Expressif.Hosting;
 using Expressif.Serialization;
+using Expressif.Values.Formatting;
 
 namespace Expressif.LanguageServer.Core.Evaluation;
 
@@ -43,12 +44,12 @@ public sealed class ExpressionEvaluationService : IExpressionEvaluationService
             outputOptions ??= new EvaluationOutputOptions();
             if (readInput is null)
             {
-                var closedResult = Expression.CreateClosed(expression, new Context()).Evaluate(null);
+                var closedResult = ExpressifEnvironment.Default.CreateClosedExpression(expression).Evaluate(null);
                 return ExpressionEvaluationResult.Success(Serialize(closedResult, outputFormat, outputOptions));
             }
 
             var value = readInput();
-            var result = Expression.Create(expression, new Context()).Evaluate(value);
+            var result = ExpressifEnvironment.Default.CreateExpression(expression).Evaluate(value);
             return ExpressionEvaluationResult.Success(Serialize(result, outputFormat, outputOptions));
         }
         catch (ExpressionRequiresInputException)

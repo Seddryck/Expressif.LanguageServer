@@ -42,7 +42,7 @@ public sealed class ExpressifFunctionCatalogTests
         var aggregation = functions.Single(function => function.Name == "sum");
         Assert.Multiple(() =>
         {
-            Assert.That(aggregation.Category, Is.EqualTo("Array"));
+            Assert.That(aggregation.Category, Is.EqualTo("array/aggregation"));
             Assert.That(aggregation.Description, Is.Not.Empty);
         });
     }
@@ -62,15 +62,19 @@ public sealed class ExpressifFunctionCatalogTests
     }
 
     [Test]
-    public void Functions_DeprecatedImplode_ExposesSafeConcatReplacement()
+    public void Functions_Implode_IsARecordOperationDistinctFromConcat()
     {
-        var function = new ExpressifFunctionCatalog().Functions.Single(item => item.Name == "implode");
+        var functions = new ExpressifFunctionCatalog().Functions;
+        var implode = functions.Single(function => function.Name == "implode");
+        var concat = functions.Single(function => function.Name == "concat");
 
         Assert.Multiple(() =>
         {
-            Assert.That(function.Deprecated, Is.True);
-            Assert.That(function.Replacement, Is.EqualTo("concat"));
-            Assert.That(function.SafeDirectReplacement, Is.True);
+            Assert.That(implode.Category, Is.EqualTo("record"));
+            Assert.That(implode.Deprecated, Is.False);
+            Assert.That(implode.Replacement, Is.Null);
+            Assert.That(concat.Aliases, Does.Not.Contain("implode"));
+            Assert.That(implode.ImplementationType, Is.Not.EqualTo(concat.ImplementationType));
         });
     }
 

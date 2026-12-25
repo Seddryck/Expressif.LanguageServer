@@ -2,15 +2,18 @@
   <PropertyGroup>
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
+    <ExpressifVersion>3.0.0</ExpressifVersion>
   </PropertyGroup>
   <ItemGroup>
-    <PackageReference Include="Expressif" Version="2.93.1" GeneratePathProperty="true" />
-    <PackageReference Include="Expressif.Serialization" Version="2.93.1" />
-    <PackageReference Include="Expressif.Syntax" Version="1.0.0-beta.28" />
+    <PackageReference Include="Expressif" Version="$(ExpressifVersion)" />
+    <PackageReference Include="Expressif.Core" Version="$(ExpressifVersion)" GeneratePathProperty="true" />
+    <PackageReference Include="Expressif.Library" Version="$(ExpressifVersion)" GeneratePathProperty="true" />
+    <PackageReference Include="Expressif.Serialization" Version="$(ExpressifVersion)" />
+    <PackageReference Include="Expressif.Syntax" Version="1.0.0" />
   </ItemGroup>
   <ItemGroup>
-    <None Include="$(PkgExpressif)\lib\$(TargetFramework)\Expressif.xml"
-          Link="Expressif.xml"
+    <None Include="$(PkgExpressif_Core)\lib\$(TargetFramework)\Expressif.Core.xml;$(PkgExpressif_Library)\lib\$(TargetFramework)\Expressif.Library.xml"
+          Link="%(Filename)%(Extension)"
           CopyToOutputDirectory="PreserveNewest"
           CopyToPublishDirectory="PreserveNewest" />
   </ItemGroup>

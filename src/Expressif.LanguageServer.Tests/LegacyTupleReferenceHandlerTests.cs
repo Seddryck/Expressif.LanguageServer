@@ -54,7 +54,7 @@ public sealed class LegacyTupleReferenceHandlerTests
             Assert.That(diagnostic.Range, Is.EqualTo(range));
             Assert.That(diagnostic.Severity, Is.EqualTo(DiagnosticSeverity.Hint));
             Assert.That(diagnostic.Tags, Does.Contain(DiagnosticTag.Deprecated));
-            Assert.That(diagnostic.Message, Is.EqualTo($"Tuple reference '{oldText}' is deprecated. Use '{expected}' instead."));
+            Assert.That(diagnostic.Message.String, Is.EqualTo($"Tuple reference '{oldText}' is deprecated. Use '{expected}' instead."));
         });
         var result = await RequestAsync(range);
         var action = result!.Single().CodeAction!;

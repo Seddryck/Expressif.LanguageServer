@@ -65,7 +65,7 @@ public sealed class TextDocumentSyncHandlerTests
             Assert.That(publication.Uri, Is.EqualTo(DocumentUri));
             Assert.That(publication.Version, Is.EqualTo(1));
             Assert.That(publication.Diagnostics.ToArray(), Has.Length.EqualTo(1));
-            Assert.That(publication.Diagnostics.Single().Message, Is.EqualTo("Missing )."));
+            Assert.That(publication.Diagnostics.Single().Message.String, Is.EqualTo("Missing )."));
         });
     }
 
@@ -171,7 +171,7 @@ public sealed class TextDocumentSyncHandlerTests
         var diagnostic = PublishedDiagnostics().Single().Diagnostics.Single();
         Assert.Multiple(() =>
         {
-            Assert.That(diagnostic.Message, Is.EqualTo("Unknown function 'unknown'."));
+            Assert.That(diagnostic.Message.String, Is.EqualTo("Unknown function 'unknown'."));
             Assert.That(diagnostic.Severity, Is.EqualTo(DiagnosticSeverity.Error));
             Assert.That(diagnostic.Range, Is.EqualTo(
                 new OmniSharp.Extensions.LanguageServer.Protocol.Models.Range(0, 0, 0, 7)));
@@ -199,7 +199,7 @@ public sealed class TextDocumentSyncHandlerTests
         var diagnostic = PublishedDiagnostics().Single().Diagnostics.Single();
         Assert.Multiple(() =>
         {
-            Assert.That(diagnostic.Message, Is.EqualTo(
+            Assert.That(diagnostic.Message.String, Is.EqualTo(
                 "Function 'add' accepts at most 2 arguments, but 3 arguments were provided."));
             Assert.That(diagnostic.Severity, Is.EqualTo(DiagnosticSeverity.Error));
             Assert.That(diagnostic.Source, Is.EqualTo("expressif"));
@@ -241,7 +241,7 @@ public sealed class TextDocumentSyncHandlerTests
         var diagnostic = PublishedDiagnostics().Single().Diagnostics.Single();
         Assert.Multiple(() =>
         {
-            Assert.That(diagnostic.Message, Is.EqualTo("Unknown tuple-binding target 'missing'."));
+            Assert.That(diagnostic.Message.String, Is.EqualTo("Unknown tuple-binding target 'missing'."));
             Assert.That(diagnostic.Severity, Is.EqualTo(DiagnosticSeverity.Error));
             Assert.That(diagnostic.Range, Is.EqualTo(
                 new OmniSharp.Extensions.LanguageServer.Protocol.Models.Range(1, 1, 1, 8)));

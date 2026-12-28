@@ -2,7 +2,7 @@
   <PropertyGroup>
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
-    <ExpressifVersion>3.0.0</ExpressifVersion>
+    <ExpressifVersion>3.1.2</ExpressifVersion>
   </PropertyGroup>
   <ItemGroup>
     <PackageReference Include="Expressif" Version="$(ExpressifVersion)" />
